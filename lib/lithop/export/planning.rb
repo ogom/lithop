@@ -62,7 +62,7 @@ module Lithop
         build_z_offset = @settings.z_part_base_white_thickness(index) - source_z_min
         append_base_white_entry(entries, index:, region:)
         append_color_entries(entries, index:, region:, build_z_offset:)
-        append_top_white_entry(entries, index:, plate_range:, region:, build_z_offset:)
+        append_top_entry(entries, index:, plate_range:, region:, build_z_offset:)
       end
       entries
     end
@@ -94,14 +94,15 @@ module Lithop
       end
     end
 
-    def append_top_white_entry(entries, index:, plate_range:, region:, build_z_offset:)
+    def append_top_entry(entries, index:, plate_range:, region:, build_z_offset:)
       top_start = @settings.layer_structure.color_region_end
       range = intersection(plate_range, top_start...@settings.z_separated_source_end)
       return unless range
 
       geometry = index == plate_ranges.length - 1 ? @top_geometry : box_geometry(range)
+      material = @settings.top_material
       entries << Entry.new(
-        material: :white, geometry:, name: "Z plate #{index + 1} Top White",
+        material:, geometry:, name: "Z plate #{index + 1} Top #{material.to_s.capitalize}",
         region:, build_z_offset:
       )
     end
@@ -135,17 +136,20 @@ module Lithop
     end
   end
 
-  # Builds the reference-style overlapping White height field and contiguous CMY columns.
+  # Builds the reference-style support and top height fields with contiguous CMY columns.
   class ReferenceMaterialMeshPlan
-    def initialize(model:, white_geometry:, maximum_triangles:, limit_message:)
+    def initialize(model:, white_geometry:, maximum_triangles:, limit_message:, top_geometry: nil, top_material: :white)
       @model = model
       @white_geometry = white_geometry
+      @top_geometry = top_geometry
+      @top_material = top_material
       @maximum_triangles = maximum_triangles
       @limit_message = limit_message
     end
 
     def call
       geometries = [[:white, @white_geometry]]
+      geometries << [@top_material, @top_geometry] if @top_geometry
       Palette::PIGMENTS.each do |material|
         geometries << [material, ColumnGeometry.new(model: @model, material:)] if @model.materials.include?(material)
       end

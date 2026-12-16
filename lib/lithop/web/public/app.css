@@ -111,6 +111,8 @@ input:invalid:not(:placeholder-shown) { border-color: var(--danger); }
 .range-field input[type="number"] { grid-column: 2; grid-row: 2; width: 92px; }
 .check-label { display: flex !important; grid-template-columns: none !important; align-items: center !important; gap: 8px !important; }
 .check-label input { width: 18px; height: 18px; accent-color: var(--green); }
+#settings-frame input:disabled { color: var(--muted); background: #f3f5f4; }
+#frame-size:empty { display: none; }
 .z-parts-toggle { grid-column: 1 / -1; }
 .z-parts-diagram { display: flex; gap: 5px; min-height: 42px; margin-top: 9px; }
 .z-parts-diagram span { display: grid; flex: 1; place-items: center; min-width: 0; border: 1px solid var(--line); border-radius: 7px; padding: 7px 4px; background: linear-gradient(#fff 0 36%,rgba(0,134,214,.2) 36% 58%,rgba(236,0,140,.18) 58% 79%,rgba(244,216,0,.28) 79%); font-size: 0.66rem; text-align: center; }

@@ -134,6 +134,20 @@ RSpec.describe Lithop::Settings do
     end
   end
 
+  describe "top color" do
+    it "defaults to White and accepts Black case-insensitively" do
+      expect(described_class.new.top_material).to eq(:white)
+      expect(described_class.new(top_color: "BLACK").top_material).to eq(:black)
+    end
+
+    it "rejects unknown colors and a Black top without a physical top layer" do
+      expect { described_class.new(top_color: "red") }
+        .to raise_error(Lithop::ConfigurationError, /top_color must be one of: white, black/)
+      expect { described_class.new(top_color: "black", minimum_top_white_layers: 0) }
+        .to raise_error(Lithop::ConfigurationError, /requires at least one top layer/)
+    end
+  end
+
   describe "comparison layer structure" do
     it "uses seven color layers in yellow, magenta, cyan order by default" do
       settings = described_class.new

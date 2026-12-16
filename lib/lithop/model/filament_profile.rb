@@ -4,6 +4,7 @@ module Lithop
   # Describes and validates the filament materials used by multipart models.
   module FilamentProfile
     REQUIRED_CHANNELS = %i[cyan magenta yellow white].freeze
+    BLACK_CHANNELS = [*REQUIRED_CHANNELS, :black].freeze
 
     Material = Data.define(:channel, :name, :color_code, :display_color, :diameter_mm) do
       def to_h
@@ -58,9 +59,26 @@ module Lithop
       ].freeze
     ).freeze
 
+    BAMBU_LAB_PLA_CMYWK = Profile.new(
+      id: "bambu_lab_pla_basic_cmyw_black",
+      name: "Bambu Lab PLA Basic CMYW + Black",
+      manufacturer: "Bambu Lab",
+      product_url: BAMBU_LAB_PLA_CMYK.product_url,
+      reference_url: BAMBU_LAB_PLA_CMYK.reference_url,
+      materials: [
+        *BAMBU_LAB_PLA_CMYK.materials,
+        Material.new(
+          channel: :black, name: "PLA Basic Black", color_code: "10101",
+          display_color: "#000000FF", diameter_mm: 1.75
+        )
+      ].freeze
+    ).freeze
+
     module_function
 
     def default = BAMBU_LAB_PLA_CMYK
+
+    def for(top_color) = top_color.to_s == "black" ? BAMBU_LAB_PLA_CMYWK : BAMBU_LAB_PLA_CMYK
 
     def display_sample(rgb, mixtures: true)
       cmy, density = MaterialDisplayMap.call(rgb, mixtures:)
@@ -71,9 +89,10 @@ module Lithop
 
     def validate!(profile)
       channels = profile.materials.map(&:channel)
-      return true if channels == REQUIRED_CHANNELS
+      return true if [REQUIRED_CHANNELS, BLACK_CHANNELS].include?(channels)
 
-      raise ConfigurationError, "filament profile must contain only Cyan, Magenta, Yellow, and White"
+      raise ConfigurationError,
+            "filament profile must contain only Cyan, Magenta, Yellow, and White, optionally followed by Black"
     end
   end
 end

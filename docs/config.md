@@ -57,6 +57,7 @@
   "exact_maximum_thickness": false,
   "nozzle_diameter": 0.2,
   "color_model": "cmy",
+  "top_color": "white",
   "color_layer_count": 7,
   "pigment_order": ["yellow", "magenta", "cyan"],
   "bambu_project": true
@@ -86,8 +87,8 @@ lithop image.png --config presets/fine.json
 | 設定キー | CLIオプション | 既定値 | 内容 |
 | --- | --- | ---: | --- |
 | `layout_profile` | `--layout-profile NAME` | `standard` | 標準構造。現在は`standard`のみ |
-| `width` | `--width MM` | `140.0` | 完成幅mm |
-| `height` | `--height MM` | `104.0` | 完成高さmm |
+| `width` | `--width MM` | `140.0` | 本体の幅mm |
+| `height` | `--height MM` | `104.0` | 本体の高さmm |
 | `margin_top` | `--margin-top MM` | `0.0` | 上側のWhite余白mm |
 | `margin_right` | `--margin-right MM` | `0.0` | 右側のWhite余白mm |
 | `margin_bottom` | `--margin-bottom MM` | `0.0` | 下側のWhite余白mm |
@@ -123,6 +124,10 @@ lithop image.png --config presets/fine.json
 | `exact_maximum_thickness` | なし | `false` | 最大厚みを正確に残すか。既定は印刷境界へ切り下げる |
 | `nozzle_diameter` | `--nozzle-diameter MM` | `0.2` | `0.2`または`0.4` |
 | `color_model` | `--color-model MODEL` | `cmy` | 現在はCMYのみ |
+| `frame` | `--[no-]frame` | `false` | 3MFにWhiteのフレームを追加。タイル数1で使用 |
+| `frame_thickness` | `--frame-thickness MM` | `2.5` | フレームの厚さ（mm）。本体の寸法にかかわらず指定値を使用 |
+| `frame_width` | `--frame-width MM` | `2.0` | 片側の枠幅（mm）。本体の寸法や向きにかかわらず上下左右に同じ幅を追加 |
+| `top_color` | `--top-color COLOR` | `white` | 色領域より上の可変厚部分。`white`または`black` |
 | `color_layer_count` | `--color-layer-count COUNT` | `7` | 色領域の4層、5層、7層、8層。Z分割時は8層へ固定する |
 | `pigment_order` | `--pigment-order LIST` | `["yellow", "magenta", "cyan"]` | バックライト側からの順序。6通りのCMY順列 |
 | `bambu_project` | なし | `true` | 単一プレートのBambuプロジェクト情報を追加するか |
@@ -133,7 +138,7 @@ lithop image.png --config presets/fine.json
 
 ## 標準構造
 
-`standard`は、外周なしの構造を使います。幅140 mm、高さ104 mm、637 × 473の均等fit格子、White下地1層0.10 mm、0.08 mmの色領域7層、色領域直後から0.08 mmでスライスする連続高のWhite上面、最大Z 1.94 mm、0.2 mmノズル、単一`lithophane`プレートを設定します。最薄部の上部Whiteを1層に抑えた実効厚さは0.74–1.94 mmです。White上面は、材料表示色とチャート配合では指定された明暗値、それ以外の入力色ではRec.601輝度から求めます。Black、写真フレーム、導光板は出力しません。
+`standard`は、外周なしの構造を使います。幅140 mm、高さ104 mm、637 × 473の均等fit格子、White下地1層0.10 mm、0.08 mmの色領域7層、色領域直後から0.08 mmでスライスする連続高のWhite上面、最大Z 1.94 mm、0.2 mmノズル、単一`lithophane`プレートを設定します。最薄部の上部Whiteを1層に抑えた実効厚さは0.74–1.94 mmです。上面の高さは、材料表示色とチャート配合では指定された明暗値、それ以外の入力色ではRec.601輝度から求めます。`top_color: "black"`ではこの可変厚部分だけをBlackへ変更し、下地と色領域内のWhiteを維持します。`frame: true`で3MFにWhiteのフレームを追加できます。
 
 ```sh
 lithop path/to/image.jpeg
@@ -194,6 +199,7 @@ lithop images/page.png --project-dir output/book
 - 要求最小厚さが要求最大厚さを超える
 - ノズル径が0.2または0.4ではない
 - 色モデルが`cmy`ではない
+- `top_color`が`white`または`black`ではない、またはBlackで上部の最小層数が0になる
 - 色領域が4層、5層、7層、8層のいずれでもない
 - 顔料順にCyan、Magenta、Yellowが各1回含まれない
 - 余白が負、非数、または左右・上下の合計が画像領域を残さない
@@ -219,7 +225,7 @@ effective: 0.74–1.94 mm
 
 ## 校正片に使う設定
 
-`lithop calibrate`は、厚さ、ノズル、レイヤー高さ、色モデル、色領域の層数、顔料順、三角形数上限を設定から読みます。固定レイアウトで入力画像を使わないため、`width`、`height`、`margin_*`、画像配置、明るさ・コントラスト・彩度、`pixel_size`、`color_pixel_size`、`maximum_input_pixels`は使いません。
+`lithop calibrate`は、厚さ、ノズル、レイヤー高さ、色モデル、色領域の層数、顔料順、最上面色、三角形数上限を設定から読みます。現在の校正片はWhite透過を測るため、`top_color`は`white`だけを許可します。固定レイアウトで入力画像を使わないため、`width`、`height`、`margin_*`、画像配置、明るさ・コントラスト・彩度、`pixel_size`、`color_pixel_size`、`maximum_input_pixels`は使いません。
 
 現在の校正片は7層と選択した`pigment_order`、White厚みを8段階取れる範囲を要求します。通常生成で使う`--calibration-profile`は入力設定キーではなくCLIオプションです。詳しくは[色校正](calibration.md)を参照してください。
 

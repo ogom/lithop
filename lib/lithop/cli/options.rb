@@ -74,6 +74,9 @@ module Lithop
       parser.on("--color-model MODEL", "Color model (default: cmy)") do |value|
         options[:color_model] = value.downcase
       end
+      parser.on("--top-color COLOR", "Top material: white/black (default: white)") do |value|
+        options[:top_color] = value.downcase
+      end
       parser.on("--color-layer-count COUNT", Integer, "CMY/W color layers: 4/5/7/8 (default: 7; Z split: 8)") do |value|
         options[:color_layer_count] = value
       end

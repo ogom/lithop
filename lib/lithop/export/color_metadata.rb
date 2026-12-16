@@ -22,6 +22,7 @@ module Lithop
         color_layer_count: @settings.color_layer_count,
         pigment_order: @settings.pigment_order,
         color_layer_sequence: [*@settings.pigment_order, :white],
+        top_color: @settings.top_color,
         layout_profile: @settings.layout_profile,
         base_white_layers: @settings.base_white_layers,
         minimum_top_white_layers: @settings.minimum_top_white_layers,
@@ -32,7 +33,7 @@ module Lithop
         pigments: Palette::PIGMENTS,
         subtractive_mixes: Palette::SUBTRACTIVE_MIXES,
         luminance_control: {
-          material: "White",
+          material: @settings.top_material.to_s.capitalize,
           method: luminance_method
         },
         preview: {
@@ -44,7 +45,7 @@ module Lithop
         material_count: artifacts.three_mf.material_count,
         object_count: artifacts.three_mf.object_count,
         used_materials: material_names(used_materials(artifacts)),
-        unused_materials: material_names(Palette::MATERIALS - used_materials(artifacts)),
+        unused_materials: material_names(@settings.output_materials - used_materials(artifacts)),
         triangle_counts_by_material: artifacts.three_mf.triangle_counts_by_material,
         recipe_counts: artifacts.material_model.recipe_counts,
         recipe_summaries: artifacts.material_model.recipe_summaries
@@ -77,6 +78,7 @@ module Lithop
           z_max: range.end
         }
       end
+      top_region = top_region_metadata(structure)
       metadata = {
         enabled: @settings.separate_z_parts,
         requested_parts: @settings.color_region_parts,
@@ -94,13 +96,19 @@ module Lithop
           id: "source_base_white", included: false, z_min: 0.0, z_max: structure.base_white_thickness
         },
         color_regions:,
-        top_white: {
-          id: "top_white", z_min: structure.color_region_end,
-          z_max: @settings.effective_maximum_thickness
-        }
+        top_region:
       }
+      metadata[:top_white] = top_region.merge(id: "top_white") if @settings.top_material == :white
       metadata[:plates] = z_plates(metadata) if @settings.separate_z_parts
       metadata
+    end
+
+    def top_region_metadata(structure)
+      {
+        id: "top_region", z_min: structure.color_region_end,
+        z_max: @settings.effective_maximum_thickness,
+        material: @settings.top_material
+      }
     end
 
     def base_white_layers_per_plate
@@ -116,11 +124,11 @@ module Lithop
     end
 
     def z_plates(metadata)
-      top_white = metadata.fetch(:top_white)
+      top_region = metadata.fetch(:top_region)
       ranges = @settings.resolved_z_part_ranges
       ranges.each_with_index.map do |range, index|
         z_min = range.begin
-        z_max = index == ranges.length - 1 ? top_white.fetch(:z_max) : range.end
+        z_max = index == ranges.length - 1 ? top_region.fetch(:z_max) : range.end
         {
           plate_id: index + 1,
           name: "Z plate #{index + 1}",
@@ -142,7 +150,7 @@ module Lithop
     end
 
     def used_materials(artifacts)
-      Palette::MATERIALS.select { |material| artifacts.material_model.materials.include?(material) }
+      @settings.output_materials.select { |material| artifacts.material_model.materials.include?(material) }
     end
 
     def luminance_method

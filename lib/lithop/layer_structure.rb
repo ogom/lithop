@@ -9,13 +9,14 @@ module Lithop
 
     attr_reader :first_layer_height, :layer_height, :color_layer_count, :base_white_layers,
                 :top_layer_height, :top_white_start, :minimum_top_white_layers,
-                :effective_minimum_thickness, :effective_maximum_thickness
+                :effective_minimum_thickness, :effective_maximum_thickness, :top_material
 
     # rubocop:disable-next Metrics/ParameterLists
     def initialize(
       first_layer_height:, layer_height:, color_layer_count:, minimum_thickness:, maximum_thickness:,
       base_white_layers: 1, top_layer_height: nil, top_white_start: nil,
-      minimum_top_white_layers: MINIMUM_TOP_WHITE_LAYERS, exact_maximum_thickness: false
+      minimum_top_white_layers: MINIMUM_TOP_WHITE_LAYERS, exact_maximum_thickness: false,
+      top_material: :white
     )
       @first_layer_height = first_layer_height
       @layer_height = layer_height
@@ -24,6 +25,7 @@ module Lithop
       @top_layer_height = top_layer_height || layer_height
       @top_white_start = top_white_start || color_end
       @minimum_top_white_layers = minimum_top_white_layers
+      @top_material = top_material
       @effective_minimum_thickness = aligned_at_or_above(minimum_thickness)
       @effective_maximum_thickness = if exact_maximum_thickness
                                        maximum_thickness.round(9)
@@ -66,7 +68,7 @@ module Lithop
 
     def materials_for(recipe_layers, height)
       top_white_layers = top_white_layer_count(height, pigment_layers: recipe_layers.length)
-      [*Array.new(base_white_layers, :white), *recipe_layers, *Array.new(top_white_layers, :white)]
+      [*Array.new(base_white_layers, :white), *recipe_layers, *Array.new(top_white_layers, top_material)]
     end
 
     private

@@ -76,6 +76,7 @@
           <button type="button" data-settings-target="settings-placement">画像配置</button>
           <button type="button" data-settings-target="settings-adjustment">画像調整</button>
           <button type="button" data-settings-target="settings-yellow">Yellow補正</button>
+          <button type="button" data-settings-target="settings-frame">フレーム</button>
           <button type="button" data-settings-target="settings-split">分割</button>
           <button type="button" data-settings-target="settings-advanced">詳細設定</button>
         </nav>
@@ -103,8 +104,14 @@
                   <% end %>
                 </select>
               </label>
+              <label>最上面の色
+                <select id="top-color" name="top_color" data-default="<%= h @values['top_color'] %>">
+                  <option value="white" <%= "selected" if selected?(:top_color, "white") %>>白</option>
+                  <option value="black" <%= "selected" if selected?(:top_color, "black") %>>黒</option>
+                </select>
+              </label>
             </div>
-            <p class="fine-print">バックライト側から観察側へ積み重ねるCyan・Magenta・Yellowの順序です。Whiteは常に最後です。</p>
+            <p class="fine-print">色の積層順はバックライト側から観察側へのCyan・Magenta・Yellowの順序です。最上面の色は色領域より上の可変厚部分へ適用されます。</p>
           </div>
         </details>
 
@@ -168,6 +175,23 @@
               </label>
             </div>
             <p class="fine-print">Yellow被覆量の指定割合を選択色へ置き換えます。0%では変更しません。</p>
+          </div>
+        </details>
+
+        <details id="settings-frame" class="settings-section">
+          <summary><span>フレーム</span><small>厚さ・枠幅</small></summary>
+          <div class="settings-body">
+            <div class="inline-actions">
+              <label class="check-label"><input id="frame" name="frame" type="checkbox" value="1" data-default="<%= checked?(:frame) ? '1' : '0' %>" <%= "checked" if checked?(:frame) %>>フレームを追加</label>
+              <button class="text-button section-reset" type="button">初期値へ戻す</button>
+            </div>
+            <div class="form-grid">
+              <% { "frame_thickness" => "厚さ", "frame_width" => "枠幅" }.each do |key, label| %>
+                <label><%= label %> <span>mm</span><input name="<%= key %>" type="number" min="0.01" step="0.01" value="<%= h @values[key] %>" data-default="<%= h @values[key] %>" required></label>
+              <% end %>
+            </div>
+            <p class="fine-print">本体の上下左右に指定した枠幅の白いフレームを追加します。3MF出力でタイル数が1のときに使用できます。</p>
+            <p id="frame-size" class="fine-print" aria-live="polite"></p>
           </div>
         </details>
 

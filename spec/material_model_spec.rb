@@ -31,6 +31,22 @@ RSpec.describe Lithop::MaterialModel do
     )
   end
 
+  it "changes only the upper variable-thickness region to Black" do
+    black_settings = Lithop::Settings.new(
+      width: 1.0, height: 1.0, pixel_size: 1.0, top_color: "black"
+    )
+    model = described_class.new(
+      cmys: Array.new(4, [1.0, 0.0, 0.0]),
+      heights: Array.new(4, 1.0),
+      settings: black_settings
+    )
+
+    expect(model.cells.fetch(0).materials).to eq(
+      %i[white cyan cyan cyan cyan cyan cyan cyan black black black black]
+    )
+    expect(model.recipe_counts.keys).to eq(["7:0:0:0"])
+  end
+
   it "represents purple with only cyan and magenta in the color region" do
     purple = [1.0, 1.0, 0.0]
     model = described_class.new(

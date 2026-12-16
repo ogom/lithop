@@ -5,7 +5,7 @@ module Lithop
   module CLICalibration
     CALIBRATION_SETTING_KEYS = %i[
       minimum_thickness maximum_thickness first_layer_height layer_height nozzle_diameter
-      color_model color_layer_count pigment_order maximum_triangles
+      color_model color_layer_count pigment_order top_color maximum_triangles
     ].freeze
 
     private

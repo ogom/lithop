@@ -5,7 +5,7 @@ Lithopは、画像からカラーLithophane（リトファン）の3MFとWhite�
 ## 準備
 
 - macOS（CIはmacOS／Ruby 4.0、現在の実測環境はApple silicon）
-- Ruby 4.0以上
+- Ruby 4.0.10以上
 - CMYWレシピ選択用ネイティブ拡張をビルドするRust
 - JPEG、PNG、SVG（librsvg）、ICCプロファイルを扱えるlibvips
 - 印刷する場合はBambu Studio、AMS対応プリンタ、必要なCMYWフィラメント
@@ -14,16 +14,16 @@ Lithopは、画像からカラーLithophane（リトファン）の3MFとWhite�
 
 ## インストール
 
-0.4.0を使う場合は、libvips、Rust、バージョンを指定したLithopをインストールします。
+0.5.0を使う場合は、libvips、Rust、バージョンを指定したLithopをインストールします。
 
 ```sh
 brew install vips rust
-gem install lithop -v 0.4.0
+gem install lithop -v 0.5.0
 lithop --version
 lithop doctor
 ```
 
-`lithop --version`が`0.4.0`を表示することを確認します。
+`lithop --version`が`0.5.0`を表示することを確認します。
 `lithop doctor`では`backend`が`rust`、`extension_version`がLithopと同じバージョンであることを確認します。
 
 ソースチェックアウトから実行する場合は、代わりに次を実行します。

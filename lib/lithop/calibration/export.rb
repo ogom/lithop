@@ -19,6 +19,9 @@ module Lithop
         @random = random
         @job_progress = job_progress
         @job_id = job_id
+        return if @settings.top_material == :white
+
+        raise ConfigurationError, "calibration targets require top_color white"
       end
 
       def call

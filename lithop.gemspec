@@ -19,7 +19,7 @@ Gem::Specification.new do |spec|
                      "for backlit lithophane printing."
   spec.homepage = "https://github.com/ogom/lithop"
   spec.license = "MIT"
-  spec.required_ruby_version = ">= 4.0.0"
+  spec.required_ruby_version = ">= 4.0.10"
   spec.metadata["homepage_uri"] = spec.homepage
   spec.metadata["source_code_uri"] = "#{spec.homepage}/tree/main"
   spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"

@@ -9,6 +9,9 @@ module Lithop
       @settings = settings
       @profile = input&.profile
       @path = input&.path
+      return unless @profile && @settings.top_material != :white
+
+      raise ConfigurationError, "measured White calibration profiles require top_color white"
     end
 
     def heights(densities)

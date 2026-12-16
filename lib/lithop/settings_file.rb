@@ -40,6 +40,7 @@ module Lithop
       values[:layout_profile] = values[:layout_profile].downcase if values[:layout_profile].is_a?(String)
       values[:tile_layout] = values[:tile_layout].downcase if values[:tile_layout].is_a?(String)
       values[:yellow_mix_color] = values[:yellow_mix_color].downcase if values[:yellow_mix_color].is_a?(String)
+      values[:top_color] = values[:top_color].downcase if values[:top_color].is_a?(String)
       values
     end
     private_class_method :normalize_values

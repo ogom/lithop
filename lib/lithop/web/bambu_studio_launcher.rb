@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "timeout"
+require_relative "bambu_studio_project"
 
 module Lithop
   module Web
@@ -29,10 +30,13 @@ module Lithop
         begin_open(job_id)
         acquired = true
         validate!(path)
-        command = [OPEN_COMMAND, "-b", BUNDLE_ID, path]
+        project_path = BambuStudioProject.new(path).prepare
+        command = [OPEN_COMMAND, "-b", BUNDLE_ID, project_path]
         raise UnavailableError, "Bambu Studio could not be opened" unless @runner.call(command, @timeout_seconds)
 
         true
+      rescue InputError => e
+        raise InvalidArtifactError, e.message
       ensure
         finish_open(job_id) if acquired
       end

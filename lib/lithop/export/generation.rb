@@ -65,10 +65,9 @@ module Lithop
       )
     end
 
-    def material_mesh_plan(material_model, white_geometry)
+    def material_mesh_plan(material_model, white_geometry, top_geometry: nil)
       ReferenceMaterialMeshPlan.new(
-        model: material_model,
-        white_geometry:,
+        model: material_model, white_geometry:, top_geometry:, top_material: @settings.top_material,
         maximum_triangles: @settings.maximum_triangles,
         limit_message: ->(count) { @settings.triangle_limit_message("physical CMYW mesh", count) }
       ).call
@@ -79,6 +78,7 @@ module Lithop
         tile_model, mesh_plan = @instrumentation.measure(:tile_plan_estimate) do
           build_tile_plan(tile, material_model, white_heights)
         end
+        mesh_plan = Frame.add_to(mesh_plan, @settings) if @settings.frame
         estimate = TileEstimate.new(
           triangle_count: mesh_plan.triangle_count,
           triangle_counts_by_material: mesh_plan.triangle_counts_by_material
@@ -101,7 +101,19 @@ module Lithop
                z_separated_material_mesh_plan(tile_model, top_geometry)
              else
                geometry = tile_white_geometry(tile, tile_model, white_heights)
-               material_mesh_plan(tile_model, geometry)
+               if @settings.top_material == :black
+                 top_geometry = tile_white_geometry(
+                   tile, tile_model, white_heights,
+                   base_height: @settings.layer_structure.color_region_end
+                 )
+                 white_base = BoxGeometry.new(
+                   width: tile_model.x_boundaries.last, height: tile_model.y_boundaries.last,
+                   z_min: 0.0, z_max: @settings.layer_structure.color_region_end
+                 )
+                 material_mesh_plan(tile_model, white_base, top_geometry:)
+               else
+                 material_mesh_plan(tile_model, geometry)
+               end
              end
       [tile_model, plan]
     end
@@ -150,12 +162,7 @@ module Lithop
         percent = 60 + ((index * 20.0) / planned_tiles.length)
         report_job_progress(:three_mf_write, percent, "Writing 3MF tile #{index + 1}/#{planned_tiles.length}")
         name = tile_layout.tiles.one? ? "lithop.3mf" : "tiles/#{tile.id}.3mf"
-        three_mf = @instrumentation.measure(:three_mf_write) do
-          ThreeMF.write(
-            File.join(directory, name), parts: planned.mesh_plan.parts, instrumentation: @instrumentation,
-                                        settings: @settings
-          )
-        end
+        three_mf = write_three_mf(File.join(directory, name), planned.mesh_plan.parts)
         planned.mesh_plan.validate!(three_mf)
         TileArtifact.new(tile:, name:, three_mf:, material_model: planned.material_model)
       end
@@ -175,6 +182,15 @@ module Lithop
       )
     end
 
+    def write_three_mf(path, parts)
+      @instrumentation.measure(:three_mf_write) do
+        ThreeMF.write(
+          path, parts:, instrumentation: @instrumentation,
+                settings: @settings, profile: @settings.filament_profile
+        )
+      end
+    end
+
     def write_previews(directory, material_model, tile_artifacts, white_heights, corrected_input)
       ExportPreviews.write(
         directory, model: material_model, settings: @settings, white_heights:, corrected_input:
@@ -191,7 +207,8 @@ module Lithop
           settings: @settings,
           material_model: artifacts.material_model,
           calibration_profile: @calibration_context.profile,
-          tile_artifacts: artifacts.tile_artifacts
+          tile_artifacts: artifacts.tile_artifacts,
+          profile: @settings.filament_profile
         )
       end
     end

@@ -89,6 +89,7 @@ RSpec.describe Lithop::CLI do
     expect { described_class.run(["--help"], out:, err: StringIO.new, cwd: Dir.pwd) }
       .to raise_error(SystemExit) { |error| expect(error.status).to eq(0) }
     expect(out.string).to include("default: cmy")
+    expect(out.string).to include("Top material: white/black (default: white)")
     expect(out.string).to include("Model width (default: 140.0)")
     expect(out.string).to include("Model height (default: 104.0)")
     expect(out.string).to include("0.2/0.4 (default: 0.2)")
@@ -137,7 +138,8 @@ RSpec.describe Lithop::CLI do
           "--crop-scale", "0.8", "--color-pixel-size", "1.5",
           "--brightness", "20", "--contrast", "25", "--saturation", "30",
           "--suppress-pale-colors", "--yellow-mix-color", "magenta", "--yellow-mix-percent", "20",
-          "--separate-z-parts", "--color-region-parts", "2"
+          "--separate-z-parts", "--color-region-parts", "2",
+          "--frame", "--frame-width", "3.5", "--frame-thickness", "1.8"
         ],
         cwd: directory
       )
@@ -149,6 +151,7 @@ RSpec.describe Lithop::CLI do
       job = Dir[File.join(directory, "build", "*")].fetch(0)
       settings = JSON.parse(File.read(File.join(job, "settings.json")))
       expect(settings.fetch("width")).to eq(3.0)
+      expect(settings).to include("frame" => true, "frame_width" => 3.5, "frame_thickness" => 1.8)
       expect(settings.fetch("pixel_size")).to eq(1.0)
       expect(settings.fetch("nozzle_diameter")).to eq(0.2)
       expect(settings.fetch("margin_left")).to eq(1.0)

@@ -25,7 +25,7 @@ RSpec.describe "export artifact contract" do
   end
   let(:three_mf_digests) do
     {
-      "3D/3dmodel.model" => "826f0a1c68f0851514ca512f1dcabe2b36174f1d956bf132e312aa2f81a8fdce",
+      "3D/3dmodel.model" => "59e101cb02d916b79fe0d9a85ed88cea401658da304ff64424ccdcd5d16ba511",
       "Metadata/layer_config_ranges.xml" => "563ecd308a1769189a76e42f02f3632b93d932929b43f01f0343bd7bf520b885",
       "Metadata/model_settings.config" => "89b7fb93e180379f3a845e2a957b2308d2f5a144bf2178b2fca2f41bf65413d6",
       "Metadata/project_settings.config" => "623dd63f4dad5b8e496b0404257260c0b42d5097e633c8a921df84fae1da555c",
@@ -34,11 +34,20 @@ RSpec.describe "export artifact contract" do
     }
   end
 
+  let(:input_pixels) do
+    # Use the original sampled colors at the grid's 3 × 3 content size so
+    # this contract does not depend on libvips resize interpolation.
+    [
+      0, 255, 255, 18, 221, 255, 221, 18, 255,
+      18, 255, 221, 60, 227, 227, 227, 60, 251,
+      221, 255, 18, 227, 251, 60, 251, 227, 227
+    ].pack("C*")
+  end
+
   it "matches the recorded CMYW, margin, mesh, metadata, and preview baseline" do
     Dir.mktmpdir do |project_dir|
       input = File.join(project_dir, "input.png")
-      pixels = [0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255].pack("C*")
-      Vips::Image.new_from_memory(pixels, 2, 2, 3, :uchar).pngsave(input)
+      Vips::Image.new_from_memory(input_pixels, 3, 3, 3, :uchar).pngsave(input)
       settings = Lithop::Settings.new(
         width: 4.0, height: 4.0, pixel_size: 1.0,
         margin_top: 1.0, margin_right: 1.0, margin_bottom: 1.0, margin_left: 1.0
@@ -61,18 +70,19 @@ RSpec.describe "export artifact contract" do
       expect([corrected.width, corrected.height]).to eq([5, 5])
       expect(Digest::SHA256.hexdigest(corrected.write_to_memory))
         .to eq("30112800eb0c764234fbe90adec3456023df308fb0f231ba3add7ceb8fff19aa")
-      expect(normalized_json_digest(result.path, "settings.json", "input_path"))
-        .to eq("545eb15d4ec1a20a972677bba61a62679e58565a65fc807ec8b185d1b3cf1fc4")
-      expect(normalized_json_digest(result.path, "manifest.json", "job_id"))
-        .to eq("3baee682ddd829402b3d6452666c7cc09bbe7438e892d28587cf67624aad3058")
+      saved_settings = JSON.parse(File.read(File.join(result.path, "settings.json")))
+      expect(normalized_json_digest(saved_settings, "input_path"))
+        .to eq("7e81d282f0663ab9d4b52791a2595cd50044b44e246b8c985b9878c5b0f3854d")
+      manifest = JSON.parse(File.read(File.join(result.path, "manifest.json")))
+      expect(manifest.fetch("input_sha256")).to eq(Digest::SHA256.file(input).hexdigest)
+      expect(normalized_json_digest(manifest, "job_id", "input_sha256"))
+        .to eq("1e7442925015db321b28acbf1335b1982d8d0029e1929dbbb076d84735b7f870")
       expect(archive_digests(result.path)).to eq(three_mf_digests)
     end
   end
 
-  def normalized_json_digest(path, name, excluded_key)
-    data = JSON.parse(File.read(File.join(path, name)))
-    data.delete(excluded_key)
-    Digest::SHA256.hexdigest(JSON.generate(data))
+  def normalized_json_digest(data, *excluded_keys)
+    Digest::SHA256.hexdigest(JSON.generate(data.except(*excluded_keys)))
   end
 
   def archive_digests(path)

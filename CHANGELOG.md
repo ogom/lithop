@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 - 2026-12-16
+
+- Adds a Frame section to the local UI. The optional White frame uses the specified thickness and border width in millimeters for all panel sizes and orientations.
+- Adds an optional Black top for the variable-thickness region in the CLI and local UI. Black uses extruder 5.
+- Supports Z-split projects in Bambu Studio v02.09.02.65 on macOS and preserves recorded filament colors and material assignments when opening completed jobs from the local UI.
+- Requires Ruby 4.0.10 or later and updates the browser test toolchain to Node.js 26.15.0 and Playwright 1.66.0.
+
 ## 0.4.0 - 2026-10-30
 
 - Changes Z separation to 1–3 contiguous plates with a 0.10 mm first-layer Base White support on each; three-plate output uses eight 0.08 mm CMYW layers, equal source slices, a CMY-free third plate, and only one 0.08 mm Top White layer at the brightest thickness.
