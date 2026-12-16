@@ -52,6 +52,34 @@ test("keeps the selected image and settings while creating and reviewing a job",
   await expect(page.locator('select[name="pigment_order"]')).toHaveValue("yellow,magenta,cyan");
   await expect(page.locator('select[name="pigment_order"] option')).toHaveCount(6);
   await expect(page.locator("#settings-basic")).toContainText("色の積層順");
+  await expect(page.locator("#settings-basic").getByLabel("フレームを追加")).toHaveCount(0);
+  await expect(page.locator("#settings-advanced")).not.toContainText("フレーム");
+  await page.locator('[data-settings-target="settings-frame"]').click();
+  const section = page.locator("#settings-frame");
+  const frame = section.getByLabel("フレームを追加");
+  const thickness = section.getByLabel("厚さ");
+  const border = section.getByLabel("枠幅");
+  await expect(frame).not.toBeChecked();
+  await expect(thickness).toBeDisabled();
+  await expect(border).toBeDisabled();
+  await frame.check();
+  await expect(section).toContainText("144 × 108 mm");
+  await thickness.fill("3.25");
+  await border.fill("3");
+  await expect(section).toContainText("146 × 110 mm");
+  await expect(page.locator("#draft-summary-values")).toContainText("厚さ 3.25 mm / 枠幅 3 mm");
+  await page.locator("#width").fill("70");
+  await expect(section).toContainText("76 × 58 mm");
+  await page.locator("#swap-dimensions").click();
+  await expect(section).toContainText("58 × 76 mm");
+  await section.getByRole("button", { name: "初期値へ戻す" }).click();
+  await expect(frame).not.toBeChecked();
+  await expect(thickness).toHaveValue("2.5");
+  await expect(border).toHaveValue("2.0");
+  await frame.check();
+  await expect(section).toContainText("56 × 74 mm");
+  await section.locator("summary").click();
+  await expect(page.locator("#draft-summary-values")).toContainText("あり（白）");
   await expect(page.locator("#settings-yellow")).toContainText("Yellowへ混ぜる色");
   await expect(page.locator("#settings-yellow")).toContainText("Yellow混色率");
   await expect(page.locator("#settings-yellow")).not.toHaveAttribute("open", "");
@@ -71,6 +99,7 @@ test("keeps the selected image and settings while creating and reviewing a job",
   await expect(page).toHaveURL(/\?job=browser-job-\d+/);
   await expect(page.locator("#job-panel")).toBeVisible();
   await expect(page.locator("#job-state")).toHaveText("完了");
+  await expect(page.locator("#job-settings-snapshot")).not.toContainText("フレーム");
   await expect(page.locator("#result-image")).toBeVisible();
   await expect(page.locator("#result-tabs button")).toHaveText([
     "CMYW", "Cyan", "Magenta", "Yellow", "White", "透過明度", "厚み"
@@ -589,16 +618,24 @@ test("saves and restores reusable settings without replacing the selected image"
   await page.locator("#image-input").setInputFiles(example);
   await expect(page.locator("#draft-state")).toContainText("反映済み");
   await page.locator("#width").fill("120");
+  await page.locator('[data-settings-target="settings-frame"]').click();
+  await page.locator("#frame").check();
+  await page.locator('[name="frame_thickness"]').fill("3.1");
+  await page.locator('[name="frame_width"]').fill("2.75");
   await openView(page, "presets");
   await page.locator("#preset-name").fill("fine-line");
   await page.locator("#preset-save").click();
   await expect(page.locator("#settings-library-status")).toContainText("保存しました");
   await openView(page, "create");
   await page.locator("#width").fill("135");
+  await page.locator("#settings-frame .section-reset").click();
   await openView(page, "presets");
   page.once("dialog", (dialog) => dialog.accept());
   await page.locator("#preset-load").click();
   await expect(page.locator("#width")).toHaveValue("120");
+  await expect(page.locator("#frame")).toBeChecked();
+  await expect(page.locator('[name="frame_thickness"]')).toHaveValue("3.1");
+  await expect(page.locator('[name="frame_width"]')).toHaveValue("2.75");
   await expect(page.locator("#file-name")).toHaveText("cmy-color-circle.svg");
 
   await page.locator("#height").fill("88");

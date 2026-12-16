@@ -16,7 +16,7 @@ module Lithop
       Preview.write_material(File.join(directory, "preview.png"), **options, transmission_gamma: 0.5)
       Preview.write_transmission(File.join(directory, "transmission.png"), **options)
       Preview.write_thickness(File.join(directory, "thickness.png"), **options)
-      Palette::MATERIALS.each do |material|
+      settings.output_materials.each do |material|
         Preview.write_mask(File.join(directory, "#{material}-mask.png"), model:, material:)
       end
       File.binwrite(File.join(directory, "corrected-input.png"), corrected_input) if corrected_input

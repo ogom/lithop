@@ -7,11 +7,11 @@ module Lithop
       FLOAT_FIELDS = %i[
         width height margin_top margin_right margin_bottom margin_left crop_position_x crop_position_y
         crop_scale brightness contrast saturation yellow_mix_percent minimum_thickness maximum_thickness pixel_size
-        color_pixel_size nozzle_diameter
+        color_pixel_size nozzle_diameter frame_thickness frame_width
       ].freeze
       INTEGER_FIELDS = %i[tile_count tile_rows tile_columns color_region_parts].freeze
-      STRING_FIELDS = %i[image_fit tile_layout yellow_mix_color pigment_order].freeze
-      BOOLEAN_FIELDS = %i[suppress_pale_colors separate_z_parts].freeze
+      STRING_FIELDS = %i[image_fit tile_layout yellow_mix_color pigment_order top_color].freeze
+      BOOLEAN_FIELDS = %i[frame suppress_pale_colors separate_z_parts].freeze
       FIELD_NAMES = (FLOAT_FIELDS + INTEGER_FIELDS + STRING_FIELDS + BOOLEAN_FIELDS).map(&:to_s).freeze
 
       attr_reader :defaults

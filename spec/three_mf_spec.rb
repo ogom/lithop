@@ -46,6 +46,7 @@ RSpec.describe Lithop::ThreeMF do
         expect(model).to include("<m:basematerials id=\"1\">")
         expect(model).to include("<m:colorgroup id=\"2\">")
         expect(model).to include("<m:color color=\"#0086D6FF\"/>")
+        expect(model).to include('<m:color color="#FCE300FF"/>', 'PLA Basic Yellow (10400)" displaycolor="#FCE300FF"')
         expect(model).to include("Bambu Lab PLA Basic Cyan (10603)")
         expect(model).to include("lithop:colorcode=\"10603\"")
         expect(model).to include("lithop:FilamentBundle")

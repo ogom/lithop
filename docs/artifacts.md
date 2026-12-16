@@ -35,7 +35,7 @@ Lithopは生成中のファイルを一時ディレクトリへ書き、すべ�
 | `PRINT_README.md` | そのジョブ固有の印刷前チェック |
 | `calibration-profile.json` | 実測プロファイルを指定した場合だけ保存するコピー |
 
-標準ジョブは単一プレートと非一様レイヤー情報を持つ`lithop.3mf`を出力します。未使用のCyan、Magenta、Yellowは3MFのメッシュから省略されるため、材料部品は1〜4個です。Whiteは必ず含まれます。`cmyk_white.stl`は比較用で、CMYWの材料分離情報を持ちません。
+標準ジョブは単一プレートと非一様レイヤー情報を持つ`lithop.3mf`を出力します。未使用のCyan、Magenta、Yellowは3MFのメッシュから省略されるため、White上面の材料部品は1〜4個です。`top_color: "black"`ではBlack部品と`black-mask.png`を追加し、2〜5材料になります。Whiteは下地と色領域に必ず含まれます。「フレームを追加」を選ぶと、3MFにWhiteの独立パーツ `frame` が加わります。プレビューとSTLは本体の形状を示します。`cmyk_white.stl`は比較用で、3MFの材料分離情報や最上面色を持ちません。
 
 XYタイルとZ分割のファイル構成、座標、`tile-layout.svg`、マニフェスト記録、Base White第1層0.10 mm、以降0.08 mmピッチ、3分割時のZプレート3がWhite合計4層・最小0.34 mmという構成は[3MFタイル分割とZ分割](tiling.md)を参照してください。
 
@@ -43,7 +43,7 @@ XY分割時は各`tiles/tile_rNN_cNN.3mf`に対応する`tiles/tile_rNN_cNN-prev
 
 ## プレビューの座標と値
 
-全プレビューの1画素は3MFの1セルに対応し、左上がモデルの`+Y`側です。材料マスクは黒が0層で、明るいほど層数が多く、4材料で同じ明度尺度を使います。
+全プレビューの1画素は3MFの1セルに対応し、左上がモデルの`+Y`側です。材料マスクは黒が0層で、明るいほど層数が多く、出力に含まれる材料で同じ明度尺度を使います。
 
 `preview.png`は、3MFと同じ材料モデルが選択したレシピとWhite厚さを可視化します。表示色そのものの明るさも含むため、異なる色同士のWhite高さを比較する画像ではありません。高さは`thickness.png`、材料層数は4枚のマスクで確認します。未校正時はフィラメントの実測透過色を使わないため、入力画像や印刷物との測色的一致を予測するものではありません。
 
@@ -119,7 +119,7 @@ XY分割時は各`tiles/tile_rNN_cNN.3mf`に対応する`tiles/tile_rNN_cNN-prev
   "pixel_size_x": 0.21978021978021978,
   "pixel_size_y": 0.21987315010570824,
   "schema_version": 1,
-  "generator_version": "0.4.0",
+  "generator_version": "0.5.0",
   "input_path": "/absolute/path/to/image.png",
   "input_settings_path": "/absolute/path/to/config/settings.json",
   "calibration_profile_id": null,

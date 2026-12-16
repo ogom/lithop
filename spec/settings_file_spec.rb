@@ -11,7 +11,7 @@ RSpec.describe Lithop::SettingsFile do
         JSON.generate(
           pixel_size: 0.5, color_model: "CMY", margin_left: 2.0,
           image_fit: "CONTAIN", tile_layout: "COLUMNS", tile_count: 2,
-          yellow_mix_color: "MAGENTA", yellow_mix_percent: 20
+          yellow_mix_color: "MAGENTA", yellow_mix_percent: 20, top_color: "BLACK"
         )
       )
 
@@ -21,7 +21,7 @@ RSpec.describe Lithop::SettingsFile do
       expect(result.values).to eq(
         pixel_size: 0.5, color_model: "cmy", margin_left: 2.0,
         image_fit: "contain", tile_layout: "columns", tile_count: 2,
-        yellow_mix_color: "magenta", yellow_mix_percent: 20
+        yellow_mix_color: "magenta", yellow_mix_percent: 20, top_color: "black"
       )
     end
   end

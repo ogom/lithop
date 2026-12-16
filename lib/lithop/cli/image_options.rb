@@ -7,6 +7,7 @@ module Lithop
 
     def add(parser, options)
       add_dimensions(parser, options)
+      add_frame(parser, options)
       add_tiles(parser, options)
       add_margins(parser, options)
       add_placement(parser, options)
@@ -27,6 +28,17 @@ module Lithop
       end
     end
     private_class_method :add_dimensions
+
+    def add_frame(parser, options)
+      parser.on("--[no-]frame", "Include the White frame in the 3MF") { |value| options[:frame] = value }
+      parser.on("--frame-thickness MM", Float, "Frame thickness (default: 2.5)") do |value|
+        options[:frame_thickness] = value
+      end
+      parser.on("--frame-width MM", Float, "Frame width on each side (default: 2)") do |value|
+        options[:frame_width] = value
+      end
+    end
+    private_class_method :add_frame
 
     def add_tiles(parser, options)
       parser.on("--tile-count COUNT", Integer, "Number of 3MF tiles (default: 1)") do |value|

@@ -49,6 +49,9 @@ module Lithop
     attr_reader brightness: Numeric
     attr_reader contrast: Numeric
     attr_reader saturation: Numeric
+    attr_reader frame: bool
+    attr_reader frame_thickness: Numeric
+    attr_reader frame_width: Numeric
     attr_reader suppress_pale_colors: bool
     attr_reader yellow_mix_color: String
     attr_reader yellow_mix_percent: Numeric
@@ -73,6 +76,7 @@ module Lithop
     attr_reader exact_maximum_thickness: bool
     attr_reader nozzle_diameter: Numeric
     attr_reader color_model: String
+    attr_reader top_color: String
     attr_reader color_layer_count: Integer
     attr_reader pigment_order: Array[Symbol]
     attr_reader bambu_project: bool
@@ -109,6 +113,9 @@ module Lithop
     def x_boundaries: () -> Array[Numeric]
     def y_boundaries: () -> Array[Numeric]
     def quantize_thickness: (Numeric value) -> Float
+    def top_material: () -> Symbol
+    def output_materials: () -> Array[Symbol]
+    def filament_profile: () -> FilamentProfile::Profile
     def margin_samples: () -> Hash[Symbol, Integer]
     def to_h: () -> Hash[Symbol, untyped]
   end
@@ -321,6 +328,7 @@ module Lithop
     end
 
     def self.default: () -> Profile
+    def self.for: (String | Symbol top_color) -> Profile
     def self.display_sample: (Array[Float] rgb) -> DisplaySample?
     def self.display_cmy: (Array[Float] rgb) -> Array[Float]?
     def self.validate!: (Profile profile) -> bool

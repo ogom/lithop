@@ -5,6 +5,15 @@ RSpec.describe Lithop::Calibration::Export do
   let(:random) { instance_double("Random", hex: "12345678") }
   let(:settings) { Lithop::Settings.new(width: 2.0, height: 2.0, pixel_size: 1.0) }
 
+  it "rejects a Black top because the target measures White transmission" do
+    black_settings = Lithop::Settings.new(
+      width: 2.0, height: 2.0, pixel_size: 1.0, top_color: "black"
+    )
+
+    expect { described_class.new(settings: black_settings, project_dir: Dir.pwd) }
+      .to raise_error(Lithop::ConfigurationError, /require top_color white/)
+  end
+
   it "preserves a colliding temporary job owned by another run" do
     Dir.mktmpdir do |directory|
       job_id = "20261006T000000Z-12345678-calibration"

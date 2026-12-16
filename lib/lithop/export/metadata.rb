@@ -49,13 +49,13 @@ module Lithop
           layer_height_mm: @settings.layer_height
         },
         input_sha256: Digest::SHA256.file(source).hexdigest,
-        filament_profile: FilamentProfile.default.to_h,
+        filament_profile: @settings.filament_profile.to_h,
         tile_layout: tile_layout_metadata(artifacts),
         tiles: tile_metadata(artifacts),
         parts: [
           { file: artifacts.stl_name, material: "White", role: "monochrome_reference" },
           *artifacts.tile_artifacts.map do |artifact|
-            tile_materials = Palette::MATERIALS.select do |material|
+            tile_materials = @settings.output_materials.select do |material|
               artifact.material_model.materials.include?(material)
             end
             {
@@ -77,7 +77,7 @@ module Lithop
       files = [
         artifacts.stl_name, *artifacts.three_mf_names, "settings.json", "manifest.json",
         "corrected-input.png", "preview.png", "transmission.png", "thickness.png",
-        *Palette::MATERIALS.map { |material| "#{material}-mask.png" }, "PRINT_README.md"
+        *@settings.output_materials.map { |material| "#{material}-mask.png" }, "PRINT_README.md"
       ]
       if artifacts.tile_artifacts.length > 1
         files.concat(artifacts.tile_artifacts.map { |artifact| ExportPreviews.tile_preview_name(artifact) })
@@ -102,7 +102,7 @@ module Lithop
     def tile_metadata(artifacts)
       artifacts.tile_artifacts.map do |artifact|
         tile = artifact.tile
-        used = Palette::MATERIALS.select { |material| artifact.material_model.materials.include?(material) }
+        used = @settings.output_materials.select { |material| artifact.material_model.materials.include?(material) }
         metadata = {
           id: tile.id,
           file: artifact.name,
@@ -112,7 +112,7 @@ module Lithop
           bounds_mm: tile.bounds,
           dimensions_mm: { width: tile.width, height: tile.height, depth: @settings.effective_maximum_thickness },
           materials: material_names(used),
-          unused_materials: material_names(Palette::MATERIALS - used),
+          unused_materials: material_names(@settings.output_materials - used),
           triangle_count: artifact.three_mf.triangle_count
         }
         metadata[:preview_file] = ExportPreviews.tile_preview_name(artifact) unless artifacts.tile_artifacts.one?
@@ -121,7 +121,7 @@ module Lithop
     end
 
     def used_materials(artifacts)
-      Palette::MATERIALS.select { |material| artifacts.material_model.materials.include?(material) }
+      @settings.output_materials.select { |material| artifacts.material_model.materials.include?(material) }
     end
 
     def material_names(materials)

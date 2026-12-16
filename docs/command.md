@@ -19,8 +19,11 @@ Usage: lithop IMAGE [options]
 | オプション | 型 | 既定値 | 説明 |
 | --- | --- | ---: | --- |
 | `--layout-profile NAME` | String | `standard` | 標準構造を選ぶ。現在は`standard`のみ |
-| `--width MM` | Float | `140.0` | 完成幅をmm単位で指定する |
-| `--height MM` | Float | `104.0` | 完成高さをmm単位で指定する |
+| `--width MM` | Float | `140.0` | 本体の幅をmm単位で指定する |
+| `--height MM` | Float | `104.0` | 本体の高さをmm単位で指定する |
+| `--[no-]frame` | — | 無効 | 3MFに白いフレームを追加する。タイル数1で使用 |
+| `--frame-thickness MM` | Float | `2.5` | フレームの厚さをmm単位で指定する |
+| `--frame-width MM` | Float | `2.0` | 本体の上下左右に追加する片側の枠幅をmm単位で指定する |
 | `--tile-count COUNT` | Integer | `1` | 出力する3MFタイルの総数を指定する |
 | `--tile-layout MODE` | String | `auto` | `auto`、`columns`、`rows`、`grid`から配置を選ぶ |
 | `--tile-rows COUNT` | Integer | なし | `grid`配置の行数を指定する |
@@ -50,6 +53,7 @@ Usage: lithop IMAGE [options]
 | `--layer-height MM` | Float | `0.08` | CMYW色領域の積層ピッチを指定する |
 | `--nozzle-diameter MM` | Float | `0.2` | ノズル径を`0.2`または`0.4`から選ぶ |
 | `--color-model MODEL` | String | `cmy` | 色モデルを指定する。現在は`cmy`のみ |
+| `--top-color COLOR` | String | `white` | 色領域より上の可変厚部分を`white`または`black`から選ぶ |
 | `--color-layer-count COUNT` | Integer | `7` | 色領域を`4`層、`5`層、`7`層、`8`層から選ぶ。Z分割時は`8`層へ固定する |
 | `--pigment-order LIST` | String | `yellow,magenta,cyan` | バックライト側からの顔料順。CMY、CYM、MCY、MYC、YCM、YMC |
 | `--config FILE` | Path | `PROJECT/config/settings.json` | 入力設定JSONを明示する |
@@ -118,6 +122,12 @@ Yellowの光透過を抑えるため、その被覆量の20%をCyanへ置き換�
 lithop examples/cmy-color-chart.svg --yellow-mix-color cyan --yellow-mix-percent 20
 ```
 
+色領域より上の可変厚部分をBlackで生成します。下地と色領域内のWhiteは白のまま残り、Blackは3MFの5番目の材料になります。
+
+```sh
+lithop image.png --top-color black
+```
+
 別のプロジェクトと入力設定を使います。
 
 ```sh
@@ -161,6 +171,7 @@ Usage: lithop calibrate [options]
 | `--layer-height MM` | Float | `0.08` | CMYW色領域の積層ピッチを指定する |
 | `--nozzle-diameter MM` | Float | `0.2` | ノズル径を`0.2`または`0.4`から選ぶ |
 | `--color-model MODEL` | String | `cmy` | 色モデルを指定する |
+| `--top-color COLOR` | String | `white` | 校正片はWhiteだけを使用するため`white`のみ指定できる |
 | `--color-layer-count COUNT` | Integer | `7` | 色領域の層数を指定する |
 | `--pigment-order LIST` | String | `yellow,magenta,cyan` | バックライト側からの顔料順を指定する |
 | `--config FILE` | Path | `PROJECT/config/settings.json` | 入力設定JSONを明示する |

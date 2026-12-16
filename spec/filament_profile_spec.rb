@@ -19,6 +19,16 @@ RSpec.describe Lithop::FilamentProfile do
     expect(described_class.validate!(profile)).to be(true)
   end
 
+  it "adds Black as a fifth fixed channel for a Black top" do
+    profile = described_class.for("black")
+
+    expect(profile.materials.map(&:channel)).to eq(%i[cyan magenta yellow white black])
+    expect(profile.materials.last.to_h).to include(
+      name: "PLA Basic Black", color_code: "10101", display_color: "#000000FF"
+    )
+    expect(described_class.validate!(profile)).to be(true)
+  end
+
   it "maps exact material display colors to pure CMY channels" do
     expect(described_class.display_cmy([0, 134, 214].map { |value| value.fdiv(255) })).to eq([1.0, 0.0, 0.0])
     expect(described_class.display_cmy([236, 0, 140].map { |value| value.fdiv(255) })).to eq([0.0, 1.0, 0.0])

@@ -305,6 +305,17 @@ RSpec.describe Lithop::Export do
           '<object id="3">', 'min_z="0.26" max_z="1.46"',
           '<option opt_key="layer_height">0.08</option>'
         )
+        project = JSON.parse(archive.read("Metadata/project_settings.config"))
+        expect(project).to include(
+          "filament_diameter" => ["1.75"] * 4,
+          "filament_extruder_variant" => ["Direct Drive Standard"] * 4,
+          "filament_is_support" => %w[0 0 0 0],
+          "filament_self_index" => %w[1 2 3 4],
+          "filament_settings_id" => [""] * 4,
+          "print_settings_id" => "",
+          "printable_height" => "100",
+          "printer_settings_id" => ""
+        )
       end
     end
   end
@@ -558,6 +569,45 @@ RSpec.describe Lithop::Export do
     end
   end
 
+  it "preserves the volume of the original rounded and beveled 140 × 104 mm frame" do
+    triangles = Lithop::Frame.new(Lithop::Settings.new(frame: true)).triangles
+    expect(Lithop::MeshValidator.report!(triangles).volume).to be_within(0.01).of(2222.0624)
+  end
+
+  [
+    [140, 104, 144, 108, {}],
+    [78, 70, 82, 74, {}],
+    [52, 70, 56, 74, {}],
+    [60, 95, 67, 102, { frame_width: 3.5, frame_thickness: 3.25 }]
+  ].each do |width, height, outer_width, outer_height, options|
+    it "centers the White frame around a #{width} × #{height} mm panel" do
+      Dir.mktmpdir do |directory|
+        settings = Lithop::Settings.new(width:, height:, top_color: "black", frame: true,
+                                        grid_columns: 3, grid_rows: 2, **options)
+        input = File.expand_path("../examples/cmy-color-chart.svg", __dir__)
+        result = described_class.new(settings:, project_dir: directory).call(input)
+        report = Lithop::ReferenceThreeMF.new(File.join(result.path, "lithop.3mf")).call
+        part = report.fetch(:parts).find { |p| p[:name] == "frame" }
+        expect(part.fetch(:extruder)).to eq(4)
+        expect(report.fetch(:parts)).to include(a_hash_including(name: "PLA Basic Black", extruder: 5))
+        Zip::File.open(File.join(result.path, "lithop.3mf")) do |archive|
+          expect(archive.read("Metadata/layer_config_ranges.xml")).not_to include('opt_key="extruder"')
+        end
+        objects = report.fetch(:models).first.fetch(:objects)
+        mesh = objects.find { |obj| obj[:id] == part[:id] }
+        triangles = Lithop::Frame.new(settings).triangles
+        expect(Lithop::MeshValidator.report!(triangles).component_volumes.length).to eq(1)
+        expect(mesh.fetch(:triangles)).to eq(triangles.size)
+        expect(objects.last.fetch(:component_refs)).to include(a_hash_including(object_id: part[:id]))
+        expect(mesh[:size][0]).to be_within(1e-6).of(outer_width)
+        expect(mesh[:size][1]).to be_within(1e-6).of(outer_height)
+        expect(mesh[:minimum][0]).to be_within(1e-6).of((width - outer_width) / 2.0)
+        expect(mesh[:minimum][1]).to be_within(1e-6).of((height - outer_height) / 2.0)
+        expect([mesh[:minimum][2], mesh[:maximum][2]]).to eq([0, options.fetch(:frame_thickness, 2.5)])
+      end
+    end
+  end
+
   it "applies and snapshots a complete measured calibration profile" do
     Dir.mktmpdir do |directory|
       input = File.join(directory, "cyan.png")
@@ -606,5 +656,44 @@ RSpec.describe Lithop::Export do
       expect(white_object.fetch(:maximum).fetch(2)).to be_within(1e-6).of(1.06)
       expect(thickness.getpoint(0, 0).first).to eq(68.0)
     end
+  end
+
+  it "exports the upper height field as a fifth Black material" do
+    Dir.mktmpdir do |directory|
+      input = File.join(directory, "black-top.png")
+      Vips::Image.new_from_memory(([0, 0, 0] * 4).pack("C*"), 2, 2, 3, :uchar).pngsave(input)
+      settings = Lithop::Settings.new(
+        width: 1.0, height: 1.0, grid_columns: 1, grid_rows: 1, top_color: "black"
+      )
+
+      result = described_class.new(settings:, project_dir: directory, clock:, random:).call(input)
+      manifest = JSON.parse(File.read(File.join(result.path, "manifest.json")))
+      report = Lithop::ReferenceThreeMF.new(File.join(result.path, "lithop.3mf")).call
+
+      expect(result.files).to include("black-mask.png")
+      expect(result.material_count).to eq(5)
+      expect(manifest.dig("filament_profile", "id")).to eq("bambu_lab_pla_basic_cmyw_black")
+      expect(manifest.dig("color_model", "top_color")).to eq("black")
+      expect(manifest.dig("color_model", "luminance_control", "material")).to eq("Black")
+      expect(manifest.dig("color_model", "z_part_separation", "top_region")).to include(
+        "id" => "top_region", "material" => "black"
+      )
+      expect(manifest.dig("color_model", "z_part_separation")).not_to have_key("top_white")
+      expect(report.fetch(:parts).map { |part| part.fetch(:extruder) }).to include(4, 5)
+      expect(File.read(File.join(result.path, "PRINT_README.md"))).to include("Black thickness above")
+    end
+  end
+
+  it "rejects a measured White calibration profile for a Black top" do
+    settings = Lithop::Settings.new(
+      width: 1.0, height: 1.0, pixel_size: 1.0, top_color: "black"
+    )
+    white_settings = Lithop::Settings.new(width: 1.0, height: 1.0, pixel_size: 1.0)
+    profile = measured_calibration_profile(white_settings, profile_id: "white-only")
+    calibration = described_class::CalibrationInput.new(profile:, path: "profile.json")
+
+    expect do
+      described_class.new(settings:, project_dir: Dir.pwd, calibration:)
+    end.to raise_error(Lithop::ConfigurationError, /require top_color white/)
   end
 end

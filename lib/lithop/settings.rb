@@ -11,9 +11,11 @@ module Lithop
       validate_thickness_range!
       validate_output_limits!
       validate_color_model!
+      validate_top_color!
       validate_layout_profile!
       validate_grid!
       validate_tiles!
+      validate_frame!
       validate_layer_structure!
       validate_z_parts!
       validate_advanced_layer_structure!
@@ -25,7 +27,8 @@ module Lithop
     end
 
     def validate_positive_values!
-      %i[width height minimum_thickness maximum_thickness pixel_size first_layer_height layer_height].each do |key|
+      %i[width height frame_thickness frame_width minimum_thickness maximum_thickness
+         pixel_size first_layer_height layer_height].each do |key|
         value = public_send(key)
         next if value.is_a?(Numeric) && value.finite? && value.positive?
 
@@ -61,6 +64,12 @@ module Lithop
       raise ConfigurationError, "color_model must be one of: cmy"
     end
 
+    def validate_top_color!
+      return if Settings::TOP_COLORS.include?(top_color)
+
+      raise ConfigurationError, "top_color must be one of: #{Settings::TOP_COLORS.join(", ")}"
+    end
+
     def validate_layout_profile!
       return if Settings::LAYOUT_PROFILES.include?(layout_profile)
 
@@ -88,6 +97,13 @@ module Lithop
       return if resolved_tile_columns <= columns && resolved_tile_rows <= rows
 
       raise ConfigurationError, "tile layout must leave at least one XY cell in every tile"
+    end
+
+    def validate_frame!
+      raise ConfigurationError, "frame must be a boolean" unless [true, false].include?(frame)
+      return unless frame && tile_count > 1
+
+      raise ConfigurationError, "フレームを追加するにはタイル数を1にしてください"
     end
 
     def validate_tile_count!
@@ -138,6 +154,9 @@ module Lithop
       unless minimum_top_white_layers.is_a?(Integer) && minimum_top_white_layers >= 0
         raise ConfigurationError, "minimum_top_white_layers must be a non-negative integer"
       end
+
+      validate_black_top_layer!
+
       unless top_layer_height.nil? ||
              (top_layer_height.is_a?(Numeric) && top_layer_height.finite? && top_layer_height.positive?)
         raise ConfigurationError, "top_layer_height must be a positive finite number or null"
@@ -149,6 +168,12 @@ module Lithop
       return if [true, false].include?(exact_maximum_thickness) && [true, false].include?(bambu_project)
 
       raise ConfigurationError, "exact_maximum_thickness and bambu_project must be booleans"
+    end
+
+    def validate_black_top_layer!
+      return unless top_color == "black" && minimum_top_white_layers.zero?
+
+      raise ConfigurationError, "top_color black requires at least one top layer"
     end
 
     def validate_margins!
@@ -255,12 +280,16 @@ module Lithop
     IMAGE_FITS = %w[cover contain].freeze
     TILE_LAYOUTS = %w[auto columns rows grid].freeze
     YELLOW_MIX_COLORS = %w[cyan magenta].freeze
+    TOP_COLORS = %w[white black].freeze
     PIGMENTS = %i[cyan magenta yellow].freeze
     PIGMENT_ORDERS = PIGMENTS.permutation.map(&:freeze).freeze
     DEFAULT_PIGMENT_ORDER = %i[yellow magenta cyan].freeze
     MINIMUM_TOP_WHITE_LAYERS = LayerStructure::MINIMUM_TOP_WHITE_LAYERS
     DEFAULTS = {
       layout_profile: "standard",
+      frame: false,
+      frame_thickness: 2.5,
+      frame_width: 2.0,
       width: 140.0,
       height: 104.0,
       margin_top: 0.0,
@@ -298,6 +327,7 @@ module Lithop
       exact_maximum_thickness: false,
       nozzle_diameter: 0.2,
       color_model: "cmy",
+      top_color: "white",
       color_layer_count: 7,
       pigment_order: DEFAULT_PIGMENT_ORDER,
       bambu_project: true,
@@ -314,12 +344,13 @@ module Lithop
       settings = DEFAULTS.merge(values).merge(layout_profile: profile)
       DEFAULTS.each_key { |key| instance_variable_set("@#{key}", settings.fetch(key)) }
       @pigment_order = normalize_pigment_order(@pigment_order)
+      @top_color = @top_color.downcase if @top_color.is_a?(String)
       apply_z_separated_layer_structure! if @separate_z_parts
       validate!
       @layer_structure = LayerStructure.new(
         first_layer_height:, layer_height:, color_layer_count:, minimum_thickness:, maximum_thickness:,
         base_white_layers:, top_layer_height:, top_white_start:, minimum_top_white_layers:,
-        exact_maximum_thickness:
+        exact_maximum_thickness:, top_material:
       )
       @effective_minimum_thickness = layer_structure.effective_minimum_thickness
       @effective_maximum_thickness = layer_structure.effective_maximum_thickness
@@ -457,6 +488,9 @@ module Lithop
     def x_boundaries = sampling_grid.x_boundaries
     def y_boundaries = sampling_grid.y_boundaries
     def quantize_thickness(value) = layer_structure.quantize_thickness(value)
+    def top_material = top_color.to_sym
+    def output_materials = top_color == "black" ? [*Palette::MATERIALS, :black] : Palette::MATERIALS
+    def filament_profile = FilamentProfile.for(top_color)
     def margin_samples = sampling_grid.margin_samples
 
     def sampling_grid

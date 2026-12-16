@@ -19,8 +19,9 @@ The standard profile uses:
 | Nozzle | 0.2 mm |
 | White base | One 0.10 mm first layer |
 | Color region | Seven 0.08 mm CMYW layers; default `Yellow -> Magenta -> Cyan -> White` order |
-| Upper White | Continuous White from 0.66 mm, sliced at 0.08 mm; one layer at the 0.74 mm brightest thickness |
-| Extruders | Cyan=1, Magenta=2, Yellow=3, White=4 |
+| Top material | Variable-height White by default; optional Black with `--top-color black` |
+| Upper region | Continuous White or Black from 0.66 mm, sliced at 0.08 mm; one layer at the 0.74 mm brightest thickness |
+| Extruders | Cyan=1, Magenta=2, Yellow=3, White=4; optional Black=5 |
 
 Bambu Studio restores the generated single `lithophane` plate and its White/Cyan/Magenta/Yellow assignments. The bundled fine-line target and 140 × 104 mm color chart have been physically printed with the current 0.2 mm, seven-layer standard. LED transmission was visually checked on the chart and showed stronger transmission at Y100; the recipes and White thickness stages have not been measured numerically. Colorimetric accuracy is not guaranteed.
 
@@ -28,22 +29,22 @@ Before printing, inspect every layer and confirm the Cyan, Magenta, Yellow, and 
 
 ## Requirements
 
-- macOS, Ruby 4.0 or later, and Rust. CI verifies macOS with Ruby 4.0; the current measured build is Apple silicon.
+- macOS, Ruby 4.0.10 or later, and Rust. CI verifies macOS with Ruby 4.0; the current measured build is Apple silicon.
 - libvips with JPEG, PNG, SVG (librsvg), and ICC profile support
 - For physical printing: Bambu Studio, an AMS-capable printer, and the required PLA Basic Cyan, Magenta, Yellow, and White filaments
 
 ## Install
 
-To install Lithop 0.4.0 from RubyGems, install libvips, Rust for the native palette extension, and the matching Lithop version:
+To install Lithop 0.5.0 from RubyGems, install libvips, Rust for the native palette extension, and the matching Lithop version:
 
 ```sh
 brew install vips rust
-gem install lithop -v 0.4.0
+gem install lithop -v 0.5.0
 lithop --version
 lithop doctor
 ```
 
-The version command must print `0.4.0`.
+The version command must print `0.5.0`.
 The doctor command reports `"backend": "rust"` and the loaded native-extension version. Set
 `LITHOP_DISABLE_NATIVE=1` only when comparing the Ruby fallback.
 
@@ -92,7 +93,7 @@ Use `--tile-count N` with `--tile-layout auto`, `columns`, `rows`, or `grid` to 
 
 Add `--separate-z-parts` to slice the CMYW model into 1–3 contiguous Bambu Studio plates. Every plate receives Base White support beneath its source Z slice so Cyan and Yellow regions remain connected after printing. Z separation uses eight 0.08 mm CMY/W color layers. `--color-region-parts 3` uses equal source ranges beginning at 0.10, 0.42, and 0.74 mm. The second plate ends with the color region, while the third contains no CMY. To prevent its brightest area from becoming a fragile two-layer sheet, Z plate 3 uses three Base White layers (0.26 mm) plus at least one 0.08 mm Top White layer. Its printed minimum is 0.34 mm, and the assembled range is 1.18–2.30 mm. See [3MF tiling and Z separation](docs/tiling.md).
 
-The command reports estimated and final triangle counts and creates a new `build/<job_id>/` directory. Completed jobs are never overwritten. Inspect `preview.png`, `transmission.png`, `thickness.png`, and the four material masks, then import `lithop.3mf` into Bambu Studio as a model. The 3MF contains geometry, fixed extruder numbers, and layer-height metadata. It does not select a printer, physical build plate, AMS slot, or complete slicing preset.
+The command reports estimated and final triangle counts and creates a new `build/<job_id>/` directory. Completed jobs are never overwritten. Inspect `preview.png`, `transmission.png`, `thickness.png`, and the material masks, then import `lithop.3mf` into Bambu Studio as a model. `--top-color black` adds Black as extruder 5 while keeping Base White and recipe White unchanged. The 3MF contains geometry, fixed extruder numbers, and layer-height metadata. It does not select a printer, physical build plate, AMS slot, or complete slicing preset.
 
 The bundled color chart at standard settings produces 2,660,706 CMYW 3MF triangles, below the default 5,000,000-triangle limit. Runtime and memory depend on the image and machine; use a smaller model and a coarser cell size for initial checks.
 

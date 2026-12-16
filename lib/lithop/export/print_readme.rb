@@ -9,7 +9,7 @@ module Lithop
       path, settings:, material_model:, tile_artifacts:, calibration_profile: nil,
       profile: FilamentProfile.default
     )
-      materials = Palette::MATERIALS.select { |material| material_model.materials.include?(material) }
+      materials = settings.output_materials.select { |material| material_model.materials.include?(material) }
       names = materials.map { |material| profile_material(profile, material).name }
       assignments = materials.map do |material|
         "#{profile.materials.index(profile_material(profile, material)) + 1} #{material.to_s.capitalize}"
@@ -25,17 +25,17 @@ module Lithop
         #{calibration_line(calibration_profile)}
         - Bambu Studio assignments encoded for this job: #{assignments.join(", ")}.
         - The model uses #{settings.color_layer_count} CMY/W color layers #{base_layer_description(settings)}.
-        - The backlight-to-view color-layer order is #{settings.pigment_order.map(&:capitalize).join(" -> ")} -> White.
-        - White thickness above the color region follows #{thickness_method(settings, calibration_profile)}.
+        #{color_order_line(settings)}
+        - #{settings.top_material.to_s.capitalize} thickness above the color region follows #{thickness_method(settings, calibration_profile)}.
         #{z_part_line(settings)}
         - `preview.png` shows nominal recipe colors with relative thickness shading; it is not a colorimetric prediction.
-        - `transmission.png`, `thickness.png`, and the four material masks use the same cells as the 3MF output.
+        - `transmission.png`, `thickness.png`, and the #{mask_count(settings)} material masks use the same cells as the 3MF output.
         - `cmyk_white.stl` is a separate monochrome reference model, not the color model.
         - Product: #{profile.product_url}
         - Guide: #{profile.reference_url}
         - Import models without scaling, place the flat back at Z=0, and view the print from +Z.
         #{layer_height_description(settings)}
-        - White thickness uses #{settings.pixel_size} mm XY cells; CMYW recipes use
+        - #{top_thickness_name(settings)} thickness uses #{settings.pixel_size} mm XY cells; CMYW recipes use
           #{settings.effective_color_pixel_size} mm color cells.
         - Use 100% rectilinear infill and verify every layer in the slicer before printing.
         - The effective thickness range is #{output_minimum_thickness(settings)}–#{output_maximum_thickness(settings)} mm.
@@ -93,11 +93,23 @@ module Lithop
 
     def layer_height_description(settings)
       upper_height = settings.layer_structure.top_layer_height
+      top_name = settings.top_material.to_s.capitalize
       "- Use a #{settings.nozzle_diameter} mm nozzle, #{settings.first_layer_height} mm base layers,\n  " \
-        "#{settings.layer_height} mm color layers, and #{upper_height} mm upper White layers."
+        "#{settings.layer_height} mm color layers, and #{upper_height} mm upper #{top_name} layers."
     end
+
+    def color_order_line(settings)
+      order = settings.pigment_order.map(&:capitalize).join(" -> ")
+      return "- The backlight-to-view color-layer order is #{order} -> White." if settings.top_material == :white
+
+      "- The backlight-to-view color-layer order is #{order} -> White, followed by Black above the color region."
+    end
+
+    def mask_count(settings) = settings.top_material == :white ? "four" : "five"
+    def top_thickness_name(settings) = settings.top_material == :white ? "White" : "Black top"
     private_class_method :model_instruction, :z_part_line, :output_minimum_thickness, :profile_material,
                          :calibration_line, :thickness_method,
-                         :base_layer_description, :layer_height_description
+                         :base_layer_description, :layer_height_description, :color_order_line,
+                         :mask_count, :top_thickness_name
   end
 end

@@ -5,21 +5,40 @@ require "lithop"
 require "lithop/web/bambu_studio_launcher"
 
 RSpec.describe Lithop::Web::BambuStudioLauncher do
-  it "passes a validated 3MF to the fixed Bambu Studio bundle without a shell" do
-    model = Tempfile.new(["lithop model 日本語", ".3mf"])
-    calls = []
-    runner = lambda do |command, timeout|
-      calls << [command, timeout]
-      true
-    end
-    launcher = described_class.new(platform: "arm64-darwin", runner:)
+  it "opens a Bambu project copy with the recorded palette and leaves the selected artifact intact" do
+    Dir.mktmpdir do |directory|
+      model = File.join(directory, "lithop 日本語.3mf")
+      colors = %w[#0086D6 #EC008C #F4EE2A #FFFFFF #000000]
+      body = "<resources>#{" " * 32_768}</resources>"
+      header = '<metadata name="Application">Lithop 0.4.0</metadata>'
+      Zip::OutputStream.open(model) do |archive|
+        archive.put_next_entry("3D/3dmodel.model")
+        archive.write(header + body)
+        archive.put_next_entry("Metadata/project_settings.config")
+        archive.write(JSON.generate("filament_colour" => colors, "layer_height" => "0.08"))
+        archive.put_next_entry("Metadata/model_settings.config")
+        archive.write('<metadata key="extruder" value="5"/>')
+      end
+      original = File.binread(model)
+      runner = spy("runner", call: true)
+      launcher = described_class.new(platform: "arm64-darwin", runner:)
 
-    expect(launcher.open(job_id: "job-1", path: model.path)).to be(true)
-    expect(calls).to eq(
-      [[["/usr/bin/open", "-b", "com.bambulab.bambu-studio", model.path], 5]]
-    )
-  ensure
-    model&.close!
+      expect(launcher.open(job_id: "job-1", path: model)).to be(true)
+
+      copy = File.join(directory, ".bambu-studio", File.basename(model))
+      expect(runner).to have_received(:call).with(["/usr/bin/open", "-b", "com.bambulab.bambu-studio", copy], 5)
+      expect(File.binread(model)).to eq(original)
+      Zip::File.open(copy) do |archive|
+        expect(archive.read("3D/3dmodel.model")).to include(
+          '<metadata name="Application">BambuStudio-', 'name="lithop:Application" preserve="1">Lithop 0.4.0', body
+        )
+        expect(archive.read("Metadata/model_settings.config")).to eq('<metadata key="extruder" value="5"/>')
+        project = JSON.parse(archive.read("Metadata/project_settings.config"))
+        expect(project).to include(
+          "filament_colour" => colors, "layer_height" => "0.08", "filament_self_index" => %w[1 2 3 4 5]
+        )
+      end
+    end
   end
 
   it "rejects unsupported platforms and non-3MF files before launching" do
@@ -39,6 +58,10 @@ RSpec.describe Lithop::Web::BambuStudioLauncher do
 
   it "prevents a second launch while the first request is active" do
     model = Tempfile.new(["lithop", ".3mf"])
+    Zip::OutputStream.open(model.path) do |archive|
+      archive.put_next_entry("3D/3dmodel.model")
+      archive.write("<model/>")
+    end
     started = Queue.new
     release = Queue.new
     runner = lambda do |_command, _timeout|

@@ -2,7 +2,7 @@
 
 This checklist prepares and publishes one immutable gem version. Run every command from the repository root.
 
-Confirm that Ruby 4.0, Rust, Cargo, and libvips are available before installing dependencies:
+Confirm that Ruby 4.0.10 or later, Rust, Cargo, and libvips are available before installing dependencies:
 
 ```sh
 ruby --version
@@ -19,7 +19,7 @@ bundle exec ruby -rvips -e 'puts Vips.version_string'
 4. Manually open the external links in `README.md` and `docs/`; automated tests intentionally validate only local links and anchors.
 5. Confirm that `LICENSE` and `lithop.gemspec` identify Lithop as MIT. Review newly bundled code, images, fonts, and binaries for third-party terms. The current source gem does not bundle its Ruby dependencies, Playwright, libvips, or Rust crate sources, so it does not need a separate `THIRD_PARTY_NOTICES` file. Re-run this review before vendoring dependencies or publishing a precompiled native gem, and include the required license and notice texts when applicable.
 6. Commit all intended files and verify that `git status --short` is empty.
-7. When the local UI changed, run the Chromium and WebKit browser suite with the development-only Node.js 22 toolchain:
+7. When the local UI changed, run the Chromium and WebKit browser suite with the Node.js version specified in `.node-version`:
 
 ```sh
 npm install
@@ -67,15 +67,15 @@ Alternatively, configure a RubyGems.org trusted publisher for this repository an
 bundle exec rake release
 ```
 
-After the tag exists on GitHub, create a GitHub Release and attach the exact gem that passed validation. Replace `0.4.0` for later versions:
+After the tag exists on GitHub, create a GitHub Release and attach the exact gem that passed validation. Replace `0.5.0` for later versions:
 
 ```sh
-gh release create v0.4.0 --verify-tag --generate-notes
+gh release create v0.5.0 --verify-tag --generate-notes
 ```
 
 Finally, install the published version in a clean environment and verify the CLI:
 
 ```sh
-gem install lithop -v 0.4.0
+gem install lithop -v 0.5.0
 lithop --version
 ```

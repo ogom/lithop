@@ -27,6 +27,7 @@ module Lithop
       @random = random
       @instrumentation = instrumentation
       @job_id = job_id
+      validate_calibration!
     end
 
     def call(input_path)
@@ -58,6 +59,14 @@ module Lithop
           object_count: generated.object_count
         )
       end
+    end
+
+    private
+
+    def validate_calibration!
+      return unless @calibration&.profile && @settings.top_material != :white
+
+      raise ConfigurationError, "measured White calibration profiles require top_color white"
     end
   end
 end

@@ -36,6 +36,7 @@ module Lithop
         lib/lithop/image/placement.rb
         lib/lithop/job_directory.rb
         lib/lithop/layer_structure.rb
+        lib/lithop/mesh/frame.rb
         lib/lithop/native.rb
         lib/lithop/sampling_grid.rb
         lib/lithop/version.rb

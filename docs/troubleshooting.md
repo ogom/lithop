@@ -29,7 +29,7 @@ bundle exec lithop --version
 
 **対処:** macOSでは`brew install rust`を実行し、`rustc --version`と`cargo --version`を確認してからLithopを再インストールします。ソースチェックアウトでは`bundle install`に続けて`bundle exec rake compile`を実行します。`lithop doctor`で`backend: rust`と拡張バージョンを確認できます。Ruby版との比較用に`LITHOP_DISABLE_NATIVE=1`を指定できますが、インストール時の拡張ビルドを省略する設定ではありません。
 
-現在のCI対象はmacOSとRuby 4.0で、実測環境はApple siliconです。他のOS、CPU、Ruby ABI向けのビルド済みgemは配布せず、0.4.0は利用環境でRust拡張をビルドするソースgemとして扱います。
+現在のCI対象はmacOSとRuby 4.0で、実測環境はApple siliconです。他のOS、CPU、Ruby ABI向けのビルド済みgemは配布せず、0.5.0は利用環境でRust拡張をビルドするソースgemとして扱います。
 
 ## 入力画像を読めない
 
@@ -95,7 +95,7 @@ bundle exec lithop image.png --width 20 --height 15 --pixel-size 0.5
 
 **対処:** White高さは`thickness.png`で確認します。同梱の`cmy-color-chart.svg`では、Yellowを含む全色列の同じ明暗行を共通のWhite高さへ変換します。古いジョブは生成時点の処理結果を保持するため、現行版で3MFを再生成してください。
 
-**関連:** [明暗を作る上部White](color-model.md#明暗を作る上部white)、[プレビューの座標と値](artifacts.md#プレビューの座標と値)
+**関連:** [明暗を作る上部WhiteまたはBlack](color-model.md#明暗を作る上部whiteまたはblack)、[プレビューの座標と値](artifacts.md#プレビューの座標と値)
 
 ## `clean`が削除を拒否する
 
